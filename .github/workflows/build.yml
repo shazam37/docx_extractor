@@ -16,19 +16,12 @@ jobs:
           - os: ubuntu-latest
             label: linux
             artifact_name: DocX-Sanitizer
-            asset_ext: ''
           - os: windows-latest
             label: windows
             artifact_name: DocX-Sanitizer.exe
-            asset_ext: '.exe'
           - os: macos-latest
-            label: macos-arm64
+            label: macos
             artifact_name: DocX-Sanitizer
-            asset_ext: ''
-          - os: macos-13
-            label: macos-x64
-            artifact_name: DocX-Sanitizer
-            asset_ext: ''
 
     runs-on: ${{ matrix.os }}
 
@@ -98,11 +91,10 @@ jobs:
       - name: Rename for release
         run: |
           mkdir -p release
-          cp artifacts/DocX-Sanitizer-linux/DocX-Sanitizer          release/DocX-Sanitizer-linux
-          cp artifacts/DocX-Sanitizer-windows/DocX-Sanitizer.exe     release/DocX-Sanitizer-windows.exe
-          cp artifacts/DocX-Sanitizer-macos-arm64/DocX-Sanitizer     release/DocX-Sanitizer-macos-arm64
-          cp artifacts/DocX-Sanitizer-macos-x64/DocX-Sanitizer       release/DocX-Sanitizer-macos-x64
-          chmod +x release/DocX-Sanitizer-linux release/DocX-Sanitizer-macos-arm64 release/DocX-Sanitizer-macos-x64
+          cp artifacts/DocX-Sanitizer-linux/DocX-Sanitizer        release/DocX-Sanitizer-linux
+          cp artifacts/DocX-Sanitizer-windows/DocX-Sanitizer.exe  release/DocX-Sanitizer-windows.exe
+          cp artifacts/DocX-Sanitizer-macos/DocX-Sanitizer        release/DocX-Sanitizer-macos
+          chmod +x release/DocX-Sanitizer-linux release/DocX-Sanitizer-macos
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -110,5 +102,4 @@ jobs:
           files: |
             release/DocX-Sanitizer-linux
             release/DocX-Sanitizer-windows.exe
-            release/DocX-Sanitizer-macos-arm64
-            release/DocX-Sanitizer-macos-x64
+            release/DocX-Sanitizer-macos
