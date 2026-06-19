@@ -1,0 +1,114 @@
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: linux
+            artifact_name: DocX-Sanitizer
+            asset_ext: ''
+          - os: windows-latest
+            label: windows
+            artifact_name: DocX-Sanitizer.exe
+            asset_ext: '.exe'
+          - os: macos-latest
+            label: macos-arm64
+            artifact_name: DocX-Sanitizer
+            asset_ext: ''
+          - os: macos-13
+            label: macos-x64
+            artifact_name: DocX-Sanitizer
+            asset_ext: ''
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Tcl/Tk (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y python3-tk
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build executable (Linux / macOS)
+        if: runner.os != 'Windows'
+        run: |
+          pyinstaller \
+            --onefile \
+            --windowed \
+            --name DocX-Sanitizer \
+            --collect-all cv2 \
+            --hidden-import PIL._tkinter_finder \
+            --hidden-import imagehash \
+            main.py
+
+      - name: Build executable (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          pyinstaller `
+            --onefile `
+            --windowed `
+            --name DocX-Sanitizer `
+            --collect-all cv2 `
+            --hidden-import PIL._tkinter_finder `
+            --hidden-import imagehash `
+            main.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DocX-Sanitizer-${{ matrix.label }}
+          path: dist/${{ matrix.artifact_name }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Rename for release
+        run: |
+          mkdir -p release
+          cp artifacts/DocX-Sanitizer-linux/DocX-Sanitizer          release/DocX-Sanitizer-linux
+          cp artifacts/DocX-Sanitizer-windows/DocX-Sanitizer.exe     release/DocX-Sanitizer-windows.exe
+          cp artifacts/DocX-Sanitizer-macos-arm64/DocX-Sanitizer     release/DocX-Sanitizer-macos-arm64
+          cp artifacts/DocX-Sanitizer-macos-x64/DocX-Sanitizer       release/DocX-Sanitizer-macos-x64
+          chmod +x release/DocX-Sanitizer-linux release/DocX-Sanitizer-macos-arm64 release/DocX-Sanitizer-macos-x64
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/DocX-Sanitizer-linux
+            release/DocX-Sanitizer-windows.exe
+            release/DocX-Sanitizer-macos-arm64
+            release/DocX-Sanitizer-macos-x64

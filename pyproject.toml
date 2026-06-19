@@ -1,0 +1,17 @@
+[project]
+name = "docx-sanitizer"
+version = "0.1.0"
+description = "Remove PitchBook / Morningstar branding from DOCX research reports"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "python-docx>=0.8.11",
+    "Pillow>=10.0.0",
+    "opencv-python-headless>=4.8.0",
+    "imagehash>=4.3.1",
+    "lxml>=4.9.3",
+    "numpy>=1.24.0",
+]
+
+[project.scripts]
+docx-sanitizer = "main:main"
